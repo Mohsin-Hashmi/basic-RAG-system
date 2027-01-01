@@ -1,34 +1,37 @@
-import { createChunks } from "./creating-chunks.js";
+import { randomUUID } from "node:crypto";
+import { basename } from "node:path";
+import { fileURLToPath } from "node:url";
 import { readFile } from "node:fs/promises";
 import { CHUNK_SIZE, OVERLAP_SIZE } from "../config/constant.js";
+import { createChunks } from "./creating-chunks.js";
 import { createEmbedding } from "./create-embedding.js";
 import { storeEmbedding } from "./storing-embedding.js";
-import { randomUUID } from "node:crypto";
 
-const source = "sam.txt";
+async function indexFile(fileUrl) {
+  const source = basename(fileURLToPath(fileUrl));
+  const fileContent = await readFile(fileUrl, "utf-8");
 
-const fileContent = await readFile(`./src/knowledge-base/${source}`, "utf-8");
+  const chunks = createChunks({
+    fileContent,
+    chunkSize: CHUNK_SIZE,
+    overlap: OVERLAP_SIZE,
+  });
 
-const chunks = createChunks({
-  fileContent,
-  chunkSize: CHUNK_SIZE,
-  overlap: OVERLAP_SIZE,
-});
+  const metadata = chunks.map((content, chunkIndex) => ({
+    id: randomUUID(),
+    source,
+    chunkIndex,
+    content,
+  }));
 
-console.log(`Total chunks created: ${chunks.length}`);
+  const embeddings = await createEmbedding(chunks);
+  await storeEmbedding(embeddings, metadata);
 
-// console.log(chunks);
+  console.log(`Indexed ${source}: ${chunks.length} chunk(s).`);
+}
 
-//meta data for each chunk
-const metadata = chunks.map((chunk, index) => ({
-  id: randomUUID(),
-  source,
-  chunkIndex: index,
-  content: chunk,
-}));
+const knowledgeBaseUrl = new URL("../knowledge-base/", import.meta.url);
 
-const embeddings = await createEmbedding(chunks);
-
-console.log("Total embeddings created:", embeddings.length);
-
-await storeEmbedding(embeddings, metadata);
+await indexFile(new URL("sam.txt", knowledgeBaseUrl));
+await indexFile(new URL("musk.txt", knowledgeBaseUrl));
+await indexFile(new URL("dario.txt", knowledgeBaseUrl));
