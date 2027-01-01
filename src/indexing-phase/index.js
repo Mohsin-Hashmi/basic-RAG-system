@@ -6,13 +6,15 @@ import { CHUNK_SIZE, OVERLAP_SIZE } from "../config/constant.js";
 import { createChunks } from "./creating-chunks.js";
 import { createEmbedding } from "./create-embedding.js";
 import { storeEmbedding } from "./storing-embedding.js";
+import { cleanText } from "../config/clean-text.js";
 
 async function indexFile(fileUrl) {
   const source = basename(fileURLToPath(fileUrl));
   const fileContent = await readFile(fileUrl, "utf-8");
+  const cleanedContent = cleanText(fileContent);
 
   const chunks = createChunks({
-    fileContent,
+    fileContent: cleanedContent,
     chunkSize: CHUNK_SIZE,
     overlap: OVERLAP_SIZE,
   });
